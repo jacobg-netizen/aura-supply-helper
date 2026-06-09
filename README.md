@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AURA SOS Supplier Scout
 
-## Getting Started
+An internal tool. Type a city/region, click **Search**, and get a ranked table of
+local private security companies scored (1–10) as potential AURA SOS supplier partners.
 
-First, run the development server:
+- **Frontend:** Next.js (App Router) + Tailwind CSS
+- **Backend:** `/api/search` route holds the Anthropic API key server-side and calls
+  `claude-sonnet-4-6` with web search. The browser never sees the key.
+
+---
+
+## 1. Local setup
+
+```bash
+npm install
+```
+
+Add your Anthropic API key to `.env.local` (already created, gitignored):
+
+```
+ANTHROPIC_API_KEY=sk-ant-your-real-key
+```
+
+Get a key at <https://console.anthropic.com> → **Settings → API Keys**. Each search
+costs a few cents (web search + model tokens).
+
+Run it:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>, type a region (e.g. `Metro Detroit, MI`), click Search.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 2. Deploy to Vercel
 
-## Learn More
+1. **Push to GitHub.** Create a new repo and push this folder:
+   ```bash
+   git add .
+   git commit -m "AURA SOS Supplier Scout"
+   git branch -M main
+   git remote add origin https://github.com/<you>/aura-sos-supplier-scout.git
+   git push -u origin main
+   ```
+   (`.env.local` is gitignored — your key is NOT pushed.)
 
-To learn more about Next.js, take a look at the following resources:
+2. **Import into Vercel.** Go to <https://vercel.com> → **Add New → Project** →
+   import the GitHub repo. Vercel auto-detects Next.js — accept the defaults.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **Add the API key as an environment variable.** In the import screen (or later
+   under **Project → Settings → Environment Variables**), add:
+   - **Name:** `ANTHROPIC_API_KEY`
+   - **Value:** your real `sk-ant-...` key
+   - **Environments:** Production, Preview, Development (all)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. **Deploy.** Click Deploy. When it finishes you get a live URL like
+   `https://aura-sos-supplier-scout.vercel.app`.
 
-## Deploy on Vercel
+5. **If you add the key after the first deploy**, trigger a redeploy
+   (**Deployments → ⋯ → Redeploy**) so the new variable is picked up.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+That's it — share the live URL with your team. Each search runs server-side; the key
+stays in Vercel and never reaches the browser.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## Notes
+
+- The model and web-search settings live at the top of `app/api/search/route.ts`
+  (`MODEL` constant). The scoring system prompt is the `SYSTEM_PROMPT` in that file.
+- Searches can take up to a minute or two; the route is configured with
+  `maxDuration = 300` (5 min) for Vercel.
